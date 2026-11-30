@@ -13,9 +13,10 @@ LOGDIR = log/star.$(NOW)
 SEQ_PLATFROM = illumina
 
 STAR_CHIMERIC ?= true
+# --chimSegmentReadGapMax read 'parameter 3' from 2016-08-22 to 2026-11-29; STAR parsed it as 0 with no warning.
 STAR_CHIMERIC_OPTS = --twopassMode Basic --outReadsUnmapped None --chimSegmentMin 12 --chimJunctionOverhangMin 12 \
 					 --alignSJDBoverhangMin 10 --alignMatesGapMax 200000 --alignIntronMax 200000 \
-					 --chimSegmentReadGapMax parameter 3 --alignSJstitchMismatchNmax 5 -1 5 5 \
+					 --chimSegmentReadGapMax 3 --alignSJstitchMismatchNmax 5 -1 5 5 \
 					 --chimOutType WithinBAM
 STAR = STAR
 STAR_OPTS = --genomeDir $(STAR_REF_DIR) --outSAMtype BAM SortedByCoordinate \
