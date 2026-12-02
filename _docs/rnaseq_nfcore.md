@@ -7,6 +7,7 @@ The lab's standard bulk RNA-seq route since 2026-11-27:
    layout (`samples.yaml`, `sample.fastq.yaml`, `project_config.yaml`).
 2. `make rnaseq_deseq2`: the lab's differential-expression test on the Salmon counts
    (tximport, DESeq2 Wald test, BH, DEG = padj < 0.05 and |FC| > 1.5, apeglm, fgsea over MSigDB Hallmark).
+   One lab change to DESeq2's default: see "Changes to DESeq2 defaults" below.
 
 The skill `riazlab_skills/rnaseq-nfcore` tells a coding agent how to set up and run both targets.
 
@@ -183,6 +184,46 @@ After the acceptance checks pass and the outputs are copied, `work/` can be dele
 Hazard to watch for: Salmon's `percent_mapped` in nf-core output (97–98%) is a share of the STAR
 transcriptome alignments, not of the read pairs. Report mapping from `acceptance_checks.tsv`
 (STAR unique % of the trimmed pairs).
+
+## Changes to DESeq2 defaults
+
+`rnaseq_deseq2` departs from the DESeq2 vignette in one place. The change applies only to the
+apeglm-shrunken log2 FC.
+
+**apeglm is run on the outlier-replaced counts (added 2026-12-02, Isaac's decision).**
+
+- **The problem in DESeq2:**
+  - In any group with 7 or more samples, `DESeq()` replaces single-sample outlier counts (Cook's
+    distance; `minReplicatesForReplace = 7`).
+  - It fits the dispersions and the Wald test on the replaced counts, but `counts(dds)` still returns
+    the original counts. The replaced counts are in `assays(dds)[["replaceCounts"]]`.
+  - `lfcShrink(type = "apeglm")` reads `counts(dds)`. A gene with an outlier can therefore get a
+    shrunken log2 FC whose sign is opposite to its Wald statistic and padj.
+  - Checked in the installed code, DESeq2 1.46.0.
+- **Source of the report:** a post by B. Kamholtz on X (2026), citing DESeq2 GitHub issue #136
+  (1 October 2026). DESeq2's maintainers treated it as intended behaviour and added a documentation note.
+  We checked only the mechanism, not the post's other claims (TCGA cohorts, published papers).
+- **Reproduced here:** `rnaseq/scripts/tests/deseq2_lfcshrink_outlier_check.R`, run 2026-12-02.
+  - Simulation: 8 v 8 samples and 3,000 genes; one sample spiked in 100 genes.
+  - Of 1,809 genes with padj < 0.05, 61 had an apeglm log2 FC of opposite sign to the Wald statistic.
+  - The unshrunken (MLE) log2 FC had the opposite sign in 0 genes.
+- **Lab fix:** when `replaceCounts` exists, the script runs `lfcShrink` on a copy of the data whose
+  counts are the replaced counts, the same counts the Wald test used.
+  - In the simulation: 0 sign disagreements of 1,809.
+  - When DESeq2 replaced nothing (all groups under 7 samples), the object is unchanged, so results
+    are identical to before.
+  - Alternative not chosen: `minReplicatesForReplace = Inf`, no replacement. It also gave 0
+    disagreements, but the 100 outlier genes lost their padj (1,745 significant genes, not 1,809).
+- **What it affects:**
+  - Affected: the `log2FC_shrunk` column and the fgsea ranking, which uses the shrunken log2 FC.
+  - Never affected: the DEG lists, up/down calls, padj and the volcano plot, which use the MLE log2 FC.
+- **Record in each run:**
+  - `counts_ledger.tsv`: `genes_with_replaced_outlier_count` and `padj_genes_shrunk_sign_opposite_to_stat`.
+    The second should be 0; the script warns if it is not.
+  - `run_parameters.tsv`: `apeglm_counts` (original or replaced).
+- **Older results:** results made before 2026-12-02 with any group of 7 or more samples, in this module or
+  with the vignette code anywhere, may have wrong-sign shrunken log2 FC and GSEA ranks. Rerun them.
+  The IGO 18879 pilot (5 v 5) was not affected.
 
 ## Verification record
 

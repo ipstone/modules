@@ -27,3 +27,14 @@ Errors found and corrected during testing:
   DESeq2 did not load. Corrected with the `install-genomeinfodbdata` task in `envs/rnaseq_r/pixi.toml`.
   The failure was retried 9 times by qmake, which led to `RNASEQ_NUM_ATTEMPTS ?= 1`.
 - iris has no `python` on PATH: `RUN_PYTHON = /usr/bin/python3` for SITE msk_iris.
+
+## 2026-12-02: apeglm on the outlier-replaced counts
+
+The DESeq2 change in `rnaseq/scripts/rnaseq_deseq2.R` is explained in `_docs/rnaseq_nfcore.md`, "Changes to DESeq2 defaults".
+
+- **Simulation** (`rnaseq/scripts/tests/deseq2_lfcshrink_outlier_check.R`; 8 v 8 samples, 3,000 genes, 100 spiked):
+  - Genes with padj < 0.05 whose apeglm log2 FC has the opposite sign to the Wald statistic: 61 of 1,809 with DESeq2's default; 0 of 1,809 with the lab fix.
+  - Result: PASS.
+- **10-tumour pilot rerun with the fixed script** (`make rnaseq_deseq2`, job 16347064, `rnaseq_deseq2_pilot10/`):
+  - 0 genes had a replaced count (5 v 5).
+  - `de_all_genes.tsv.gz`, `deg_up.tsv`, `deg_down.tsv` and `fgsea_hallmark.tsv` are byte-identical to the run before the fix.

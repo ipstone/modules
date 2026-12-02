@@ -6,7 +6,10 @@
 #   -> genes with summed count >= min_count kept -> DESeq2 Wald test, design formula (default ~ group)
 #   -> BH over the tested genes (DESeq2 independent filtering)
 #   -> DEG = padj < 0.05 and |MLE log2 FC| > log2(1.5)
-#   -> apeglm-shrunken log2 FC for display and for the GSEA ranking
+#   -> apeglm-shrunken log2 FC for display and for the GSEA ranking. Lab change to DESeq2's default:
+#      if DESeq() replaced outlier counts (any group with >= 7 samples), apeglm is run on the replaced
+#      counts, so the shrunken log2 FC agrees with the Wald test (see _docs/rnaseq_nfcore.md,
+#      "Changes to DESeq2 defaults"; check: rnaseq/scripts/tests/deseq2_lfcshrink_outlier_check.R)
 #   -> fgsea (minSize 3, maxSize 500, eps 0, seed 1) over MSigDB Hallmark (50 sets), BH over the 50,
 #      genes ranked by shrunken log2 FC (one value per gene symbol: the largest |value|).
 #
@@ -66,11 +69,25 @@ dds <- DESeq(dds, quiet = TRUE)
 res <- results(dds, contrast = c(var, lvl_test, lvl_ref), alpha = PADJ)
 coef <- paste0(var, "_", make.names(lvl_test), "_vs_", make.names(lvl_ref))
 if (!(coef %in% resultsNames(dds))) stop("coefficient ", coef, " not in resultsNames: ", paste(resultsNames(dds), collapse = ", "))
-shr <- lfcShrink(dds, coef = coef, type = "apeglm", quiet = TRUE)
+# DESeq() replaces Cook's outlier counts in groups of >= 7 samples (minReplicatesForReplace = 7) and fits
+# dispersions and the Wald test on the replaced counts, but counts(dds) keeps the original counts and
+# lfcShrink(type = "apeglm") reads counts(dds). The shrunken log2 FC can then have the opposite sign to
+# the Wald statistic (DESeq2 1.46.0; reproduced in an 8 v 8 simulation: 61 of 1,809 padj < 0.05 genes).
+# Lab fix (2026-12-02): shrink on the replaced counts, the same counts the Wald test used.
+# Without replacement (all groups < 7 samples) the object is unchanged.
+n_replaced <- if (!is.null(mcols(dds)$replace)) sum(mcols(dds)$replace, na.rm = TRUE) else 0
+log_n("genes_with_replaced_outlier_count", n_replaced,
+      "DESeq2 Cook's outlier replacement (groups of >= 7 samples); apeglm run on the replaced counts if > 0")
+dds_shrink <- dds
+if ("replaceCounts" %in% assayNames(dds)) counts(dds_shrink) <- assays(dds)[["replaceCounts"]]
+shr <- lfcShrink(dds_shrink, coef = coef, type = "apeglm", quiet = TRUE)
 de <- data.table(gene_id = rownames(res), gene_name = unname(sym[rownames(res)]), baseMean = res$baseMean,
                  log2FC = res$log2FoldChange, log2FC_shrunk = shr$log2FoldChange, lfcSE = res$lfcSE,
                  stat = res$stat, pvalue = res$pvalue, padj = res$padj)
 de[, DEG := !is.na(padj) & padj < PADJ & abs(log2FC) > FC]
+n_sign_disagree <- de[!is.na(padj) & padj < PADJ & sign(log2FC_shrunk) != sign(stat), .N]
+log_n("padj_genes_shrunk_sign_opposite_to_stat", n_sign_disagree, "should be 0; see genes_with_replaced_outlier_count")
+if (n_sign_disagree > 0) warning(n_sign_disagree, " genes with padj < cutoff have an apeglm log2 FC of opposite sign to the Wald statistic")
 de[, direction := fifelse(DEG & log2FC > 0, paste("up in", lvl_test), fifelse(DEG & log2FC < 0, paste("down in", lvl_test), "not DEG"))]
 de <- de[order(pvalue)]
 n_tested <- de[!is.na(padj), .N]; n_up <- de[DEG & log2FC > 0, .N]; n_dn <- de[DEG & log2FC < 0, .N]
@@ -137,7 +154,8 @@ fwrite(counts_log, file.path(OUT, "counts_ledger.tsv"), sep = "\t")
 writeLines(c(sprintf("results\t%s", normalizePath(args$results)), sprintf("design\t%s", normalizePath(args$design)),
              sprintf("formula\t%s", form), sprintf("contrast\t%s v %s (variable %s)", lvl_test, lvl_ref, var),
              sprintf("deg_rule\tpadj < %g and |log2FC| > log2(%s)", PADJ, args$fc), sprintf("prefilter\tsummed count >= %g", MINC),
-             sprintf("gsea\tfgsea, %s, ranks = apeglm log2FC, minSize 3, maxSize 500, eps 0, seed %s", fam, args$seed)),
+             sprintf("gsea\tfgsea, %s, ranks = apeglm log2FC, minSize 3, maxSize 500, eps 0, seed %s", fam, args$seed),
+             sprintf("apeglm_counts\t%s", if (n_replaced > 0) sprintf("replaced counts (%d genes had an outlier count replaced by DESeq2)", n_replaced) else "original counts (DESeq2 replaced no count)")),
            file.path(OUT, "run_parameters.tsv"))
 writeLines(capture.output(sessionInfo()), file.path(OUT, "sessionInfo.txt"))
 say("done: %d tested, %d up, %d down; outputs in %s", n_tested, n_up, n_dn, OUT)
