@@ -1,0 +1,5 @@
+# RNA-seq, one entry per sample (no normal). Sample names: letters, digits, hyphens; no underscores.
+- name: WT1
+  tumor: [WT1]
+- name: KO1
+  tumor: [KO1]

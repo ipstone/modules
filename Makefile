@@ -537,6 +537,21 @@ bam_stats :
 # RNA sequencing
 #==================================================
 
+# lab standard since 2026-11-27: nf-core/rnaseq (pinned) for counts, then the lab DE test;
+# see modules/_docs/rnaseq_nfcore.md
+# One make attempt: Nextflow retries failed steps itself and -resume makes a re-run cheap; repeating
+# a deterministic error 10 times only delays the notice (seen 2026-12-01). Override per project.
+RNASEQ_NUM_ATTEMPTS ?= 1
+nfcore_rnaseq rnaseq_deseq2 : NUM_ATTEMPTS = $(RNASEQ_NUM_ATTEMPTS)
+
+TARGETS += nfcore_rnaseq
+nfcore_rnaseq :
+	$(call RUN_MAKE,modules/rnaseq/nfcoreRnaseq.mk)
+
+TARGETS += rnaseq_deseq2
+rnaseq_deseq2 :
+	$(call RUN_MAKE,modules/rnaseq/rnaseqDeseq2.mk)
+
 TARGETS += sum_reads
 sum_reads :
 	$(call RUN_MAKE,modules/rnaseq/sumreads.mk)

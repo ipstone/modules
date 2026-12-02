@@ -119,6 +119,8 @@ ifneq ($(filter PBS pbs,$(CLUSTER_ENGINE)),)
 SITE = legacy_pbs
 else ifneq ($(filter SGE sge,$(CLUSTER_ENGINE)),)
 SITE = legacy_sge
+else ifneq ($(filter SLURM slurm Slurm,$(CLUSTER_ENGINE)),)
+SITE = msk_iris
 else
 SITE = msk_lilac
 endif
@@ -147,6 +149,12 @@ EMBL_MYSQLDB_PORT ?= 38493
 EMBL_MYSQLDB_USER ?= embl
 EMBL_MYSQLDB_PW ?= embl
 EMBL_MYSQLDB_DB ?= homo_sapiens_core_75_37
+endif
+# msk_iris (Slurm): no MySQL annotation databases; only the RNA-seq targets nfcore_rnaseq and
+# rnaseq_deseq2 have been tested there (2026-12). ~/share does not exist on iris.
+ifeq ($(SITE),msk_iris)
+SITE_TMPDIR ?= /data1/riazn/data/$(USER)/tmp
+RUN_PYTHON ?= /usr/bin/python3
 endif
 # add a new site as another ifeq ($(SITE),<name>) block above
 # TMPDIR for job scripts and java; must be on a file system the compute nodes see

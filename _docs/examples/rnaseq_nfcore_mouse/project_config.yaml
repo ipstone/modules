@@ -1,0 +1,21 @@
+---
+# Mouse bulk RNA-seq on iris: make nfcore_rnaseq, then make rnaseq_deseq2.
+# See modules/_docs/rnaseq_nfcore.md. Copy to the project root and edit the marked lines.
+cluster_engine: SLURM
+use_cluster: true
+cluster_queue: cpu
+cluster_extra_args: --account=riazn
+ref: GRCm39            # mouse GRCm39 + GENCODE vM39 (RNA-seq only)
+seq_type: RNASEQ
+
+# nf-core/rnaseq (defaults shown; change the release only by a lab decision)
+nfcore_rnaseq_version: 3.28.0
+nfcore_rnaseq_strandedness: auto
+# indexes: on iris, ref GRCm39 with release 3.28.0 uses the shared nf-core indexes by default.
+# For another genome, reuse indexes from an earlier run of the same release (saves ~1 h):
+# nfcore_rnaseq_index_args: --star_index <dir>/index/star --salmon_index <dir>/index/salmon --transcript_fasta <dir>/genome.transcripts.fa
+
+# differential expression (lab rule: padj < 0.05, |FC| > 1.5, prefilter summed count >= 10)
+rnaseq_contrast: group,KO,WT          # EDIT: <variable>,<test level>,<reference level>
+rnaseq_design_file: rnaseq_design.tsv
+...

@@ -218,7 +218,9 @@ RUN_OPTS = $(if $(findstring false,$(USE_CLUSTER)),-l) -o $@ $(if $(CLUSTER_ENGI
 		   --default_env $(JRFLAB_MODULES_ENV) -S $(SHELL) \
 		   --log_file $(LOG) $(if $($(CLUSTER_ENGINE)_NODES),--servers $($(CLUSTER_ENGINE)_NODES)) \
 		   $(if $(PROJECT_NAME),-p $(PROJECT_NAME))$(if $(CLUSTER_RUN_OPTS), $(CLUSTER_RUN_OPTS))
-RUN = echo $2 | python modules/scripts/run.py $(RUN_OPTS) $1
+# interpreter for run.py: python (jrflab env) by default; iris has only python3 (config.inc, SITE msk_iris)
+RUN_PYTHON ?= python
+RUN = echo $2 | $(RUN_PYTHON) modules/scripts/run.py $(RUN_OPTS) $1
 
 MD5 = md5sum $(@:.md5=) > $@
 CHECK_MD5 = for i in {0..20}; do if md5sum -c $(filter %.md5,$^); then break; fi; sleep 5; done;

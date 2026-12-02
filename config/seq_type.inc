@@ -3,12 +3,13 @@
 # Included by Makefile.inc BEFORE modules/genome_inc/$(REF).inc, because the
 # genome include reads EXOME to decide TARGETS_FILE and CHROMOSOMES.
 #
-# SEQ_TYPE (project_config.yaml key: seq_type) = WGS | WES | PANEL
+# SEQ_TYPE (project_config.yaml key: seq_type) = WGS | WES | PANEL | RNASEQ
 #   WGS   : EXOME = false; Manta runs without --exome; WGS resource profile.
 #   WES   : EXOME = true (TARGETS_FILE = EXOME_BED of the genome include);
 #           Manta runs with --exome; WES resource profile.
 #   PANEL : EXOME = false; TARGETS_FILE must be set in the project config;
 #           Manta runs with --exome; WES resource profile.
+#   RNASEQ: EXOME = false; for the RNA-seq targets (nfcore_rnaseq, rnaseq_deseq2).
 #   unset : old behaviour. EXOME is left as configured, Manta adds --exome
 #           when TARGETS_FILE is non-empty, and the WGS resource profile is
 #           used (the resource values this fork used before SEQ_TYPE existed).
@@ -34,8 +35,12 @@ EXOME = false
 ifeq ($(strip $(TARGETS_FILE)),)
 $(error SEQ_TYPE=PANEL needs targets_file (TARGETS_FILE) set to the panel BED in project_config.yaml)
 endif
+else ifneq ($(filter RNASEQ rnaseq RNAseq,$(SEQ_TYPE)),)
+# RNA-seq projects (targets nfcore_rnaseq, rnaseq_deseq2); no capture targets
+override SEQ_TYPE := RNASEQ
+EXOME = false
 else
-$(error SEQ_TYPE='$(SEQ_TYPE)' is not valid; use WGS, WES or PANEL, or leave it unset)
+$(error SEQ_TYPE='$(SEQ_TYPE)' is not valid; use WGS, WES, PANEL or RNASEQ, or leave it unset)
 endif
 endif
 

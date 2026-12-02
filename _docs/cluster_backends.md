@@ -68,7 +68,7 @@ Site variables (config.inc):
 
 | Variable | Default | Effect |
 |---|---|---|
-| `SITE` | derived from `CLUSTER_ENGINE`: `PBS` gives `legacy_pbs`, `SGE` gives `legacy_sge`, anything else (LSF, Slurm) gives `msk_lilac` | selects the site block below. |
+| `SITE` | derived from `CLUSTER_ENGINE`: `PBS` gives `legacy_pbs`, `SGE` gives `legacy_sge`, `SLURM` gives `msk_iris` (since 2026-12-01), anything else (LSF) gives `msk_lilac` | selects the site block below. |
 | `MYSQLDB_HOST`, `EMBL_MYSQLDB_HOST/PORT/USER/PW/DB` | from the site block | database hosts used by annotation steps; also select `SNVBOX_CONF` and `FATHMM_CONF` (`modules/db/*-$(MYSQLDB_HOST).*`). Now `?=`, so a project can override one value. |
 | `SITE_TMPDIR` | `$(HOME)/share/data/$(USER)/tmp` | exported as `TMPDIR` (section 5). |
 
@@ -86,6 +86,11 @@ leave the hosts empty and now gets the `msk_lilac` hosts. A Slurm site must
 therefore set `SITE`.
 
 ## 3. Add a new site (example: iris, Slurm)
+
+`msk_iris` now exists in `config.inc` with `SITE_TMPDIR` and `RUN_PYTHON = /usr/bin/python3`
+(iris has no `python` and no jrflab conda env). It has no MySQL hosts yet. Only the RNA-seq targets
+`nfcore_rnaseq` and `rnaseq_deseq2` have been tested there (`_docs/rnaseq_nfcore.md`). The steps
+below are what a DNA target would still need.
 
 1. Add a block to the site section of `config.inc`:
 

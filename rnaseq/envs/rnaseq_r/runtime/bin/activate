@@ -1,0 +1,7 @@
+# Sourced by modules/scripts/run.py for the rnaseq_deseq2 jobs: puts the pinned R env on PATH.
+if [ -z "${RNASEQ_R_ENV:-}" ] || [ ! -x "$RNASEQ_R_ENV/bin/Rscript" ]; then
+    echo "rnaseq_deseq2: no Rscript in RNASEQ_R_ENV='${RNASEQ_R_ENV:-}' (see modules/_docs/rnaseq_nfcore.md)" >&2
+    return 1 2>/dev/null || exit 1
+fi
+export PATH="$RNASEQ_R_ENV/bin:$PATH"
+unset R_LIBS R_LIBS_USER

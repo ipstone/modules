@@ -1,0 +1,16 @@
+# Sourced by modules/scripts/run.py (`source <env>/bin/activate <env>`) and by the
+# local rules of rnaseq/nfcoreRnaseq.mk. Puts the pinned Nextflow env on PATH and
+# keeps the Nextflow and Apptainer caches off /home. All paths come from make
+# variables that the Makefile exports (NFCORE_RNASEQ_*).
+if [ -z "${NFCORE_RNASEQ_NEXTFLOW_ENV:-}" ] || [ ! -x "$NFCORE_RNASEQ_NEXTFLOW_ENV/bin/nextflow" ]; then
+    echo "nfcore_rnaseq: no nextflow in NFCORE_RNASEQ_NEXTFLOW_ENV='${NFCORE_RNASEQ_NEXTFLOW_ENV:-}' (see modules/_docs/rnaseq_nfcore.md)" >&2
+    return 1 2>/dev/null || exit 1
+fi
+export PATH="$NFCORE_RNASEQ_NEXTFLOW_ENV/bin:$PATH"
+export NXF_HOME="${NFCORE_RNASEQ_NXF_HOME}"
+export NXF_SINGULARITY_CACHEDIR="${NFCORE_RNASEQ_SINGULARITY_CACHE}"
+export APPTAINER_CACHEDIR="${NFCORE_RNASEQ_WORKDIR}/.apptainer_cache"
+export APPTAINER_TMPDIR="${NFCORE_RNASEQ_WORKDIR}/.apptainer_tmp"
+export NXF_OPTS="${NFCORE_RNASEQ_NXF_OPTS:--Xms1g -Xmx8g}"
+export NXF_ANSI_LOG=false
+mkdir -p "$NXF_HOME" "$NXF_SINGULARITY_CACHEDIR" "$APPTAINER_CACHEDIR" "$APPTAINER_TMPDIR"

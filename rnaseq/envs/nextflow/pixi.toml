@@ -1,0 +1,14 @@
+# Pinned runtime for the nf-core/rnaseq target (rnaseq/nfcoreRnaseq.mk).
+# Same dependencies and lock as the lab pilot on iris (2026-11-27, IGO 18879):
+# nextflow 25.10.4 is the version nf-core/rnaseq 3.28.0 CI requires; openjdk 17.
+# Install once per cluster into a shared folder (see _docs/rnaseq_nfcore.md):
+#   pixi install --manifest-path <copy of this folder>/pixi.toml
+[workspace]
+name = "nfcore_rnaseq_pilot"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64"]
+
+[dependencies]
+nextflow = "==25.10.4"
+openjdk = "17.*"
+nf-core = "*"

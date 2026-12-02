@@ -1,0 +1,6 @@
+# one [R1, R2] pair per lane; absolute paths, or relative to the project directory
+WT1:
+- [rawdata/Sample_WT1/WT1_S1_L001_R1_001.fastq.gz, rawdata/Sample_WT1/WT1_S1_L001_R2_001.fastq.gz]
+- [rawdata/Sample_WT1/WT1_S1_L002_R1_001.fastq.gz, rawdata/Sample_WT1/WT1_S1_L002_R2_001.fastq.gz]
+KO1:
+- [rawdata/Sample_KO1/KO1_S2_L001_R1_001.fastq.gz, rawdata/Sample_KO1/KO1_S2_L001_R2_001.fastq.gz]
